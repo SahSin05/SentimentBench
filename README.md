@@ -1,182 +1,241 @@
+<div align="center">
+
 # SentimentBench
 
-A desktop financial NLP and market-intelligence application. Its primary
-purpose is a **model comparison system**: it trains, evaluates, and
-compares three sentiment-analysis models — TF-IDF + Multinomial Naive
-Bayes, BERT, and FinBERT — and then demonstrates them live on current
-financial news for any user-searched company, alongside real/historical
-market data from Alpaca.
+**A desktop workstation that trains, benchmarks and live-tests financial sentiment models, side by side.**
 
-## What's new in 3.0
+Naive Bayes &nbsp;·&nbsp; BERT &nbsp;·&nbsp; FinBERT &nbsp;·&nbsp; Calibrated Ensemble
 
-**Look and feel**
-- New design system (`ui/theme.py`, `ui/widgets.py`): one palette, card layout, pill tab bar, and a
-  **light / dark theme** (toggle with the header button or `Ctrl+D`; the choice is remembered). Charts
-  follow the theme too.
-- Overview and Live News use **stacked sentiment bars** instead of monospace text rows; the Rating tab has a
-  **score gauge** with the Sell/Hold/Buy zones and signed per-model bars; the Market tab has a one-click
-  range selector and an interactive chart (see below).
-- Model Comparison highlights the best value in every metric column, uses consistent per-model colours, and
-  highlights the winning bar.
-- Header status chips show at a glance: selected company, models ready/stale, market-data and news key status,
-  compute device. Missing API keys produce a clear banner instead of failing silently.
+![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
+![PySide6](https://img.shields.io/badge/UI-PySide6%20%2F%20Qt-41CD52?logo=qt&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-Transformers-EE4C2C?logo=pytorch&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-blue)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
-**Operability**
-- **Run full pipeline** button: load dataset → train (skipped if fresh saved models exist) → evaluate → jump to
-  results, in one click. Training can be **cancelled** mid-epoch (partial weights are discarded, saved models
-  are reloaded) and shows an ETA.
-- Period changes and *Refresh latest* no longer freeze the window (they used to call Alpaca on the UI
-  thread). The search button is disabled while a search runs, with live stage messages in the status bar.
-- Searching before the models are ready offers to open the Dataset & Training tab. Lower-case tickers
-  (`msft`) now resolve. Search history autocompletes.
-- Live News can be **filtered, sorted and exported to CSV**; Model Comparison exports its tables to CSV.
-- Window size, last tab, theme and recent searches persist between launches. Closing mid-training asks first.
-- First-run checklist on the Overview tab; disabled buttons explain why.
+</div>
 
-**Interactive price chart** (`ui/chart_canvas.py`, rewritten in v3 — no longer depends on mplfinance internals)
-- Hover anywhere: snapped crosshair, price tag on the y-axis, date tag on the x-axis, and a tooltip with
-  O/H/L/C, change, volume, SMA values and any headlines published that day. The full readout also shows under the chart.
-- Drag to pan, scroll to zoom at the cursor, double-click to reset; the y-axis auto-fits the visible bars.
-- **Shift + drag** measures change, % and bar count between two points.
-- Candles / Line / Area; SMA 20, SMA 50, Bollinger bands, volume panel (toggle buttons).
-- **News markers**: every fetched headline is placed on the bar it was published on, coloured by the three models'
-  consensus sentiment, with a descriptive same-bar-return summary (small samples — not a predictive signal).
-- Period statistics (high, low, return, volatility, average volume), *Save PNG*, and optional 30 s price auto-refresh.
+<p align="center">
+  <img src="docs/benchmark.png" alt="Benchmark: accuracy, macro-F1, ROC-AUC and MCC for Naive Bayes, BERT, FinBERT and the Ensemble, plus calibration error and per-source F1" width="100%">
+</p>
+
+SentimentBench answers one question properly: **which sentiment model should you trust on financial text, and how far?**
+It fine-tunes three very different models on the same labelled data, evaluates them on one shared held-out test set
+with significance tests and calibration, and then runs the same models on live headlines for any company you search,
+next to real market data.
+
+> **Best model in the included benchmark: FinBERT** with 95.2% accuracy and 0.940 macro-F1 on 2,489 held-out sentences.
+
+## Highlights
+
+- **A fair, reproducible comparison.** One dataset hash, one fixed split (70 / 15 / 15, seed 42), identical test set for every model.
+- **More than accuracy.** Macro-F1, ROC-AUC, log-loss, Brier score, MCC, Cohen's kappa, exact McNemar significance tests between models, and the most confident mistakes of each model.
+- **Honest confidence.** Temperature scaling is fitted per model on the validation split, and expected calibration error (ECE) is reported before and after.
+- **Leakage audit.** Test rows that are near-duplicates of training rows are detected (TF-IDF cosine ≥ 0.9) and a "clean subset" F1 is reported next to the headline number.
+- **Live demo, kept separate.** Live news is never used for training or for the official metrics.
+- **A real workstation UI.** Dockable panels, seven workspace presets, a ticker tape, a command line, a custom-painted candlestick chart, light and dark themes.
+
+## How it works
+
+SentimentBench keeps two layers strictly apart, so the live demo can never leak into the official numbers.
+
+```mermaid
+flowchart LR
+    subgraph A["Layer A: Research (official comparison)"]
+        D["Labelled CSV"] --> C["Clean and split<br/>70 / 15 / 15"]
+        C --> T["Train / fine-tune<br/>NB, BERT, FinBERT"]
+        T --> K["Calibrate on<br/>validation split"]
+        K --> E["Evaluate on held-out<br/>test set"]
+        E --> R["Metrics, tests,<br/>training_report.json"]
+    end
+    subgraph B["Layer B: Live demo (inference only)"]
+        S["Ticker search"] --> N["NewsAPI headlines"]
+        N --> I["Same models,<br/>no training"]
+        S --> M["Alpaca market data"]
+        I --> V["Verdicts, signal,<br/>chart markers"]
+        M --> V
+    end
+    K -. "saved models" .-> I
+```
+
+## Results
+
+Held-out test set of **2,489** sentences from `data/financial_mix.csv` (16,587 rows: 11,610 train / 2,488 validation / 2,489 test).
+Calibrated ECE is shown; lower is better.
+
+| Model | Accuracy | Macro-F1 | ROC-AUC | MCC | F1 (clean subset) | ECE |
+|---|---:|---:|---:|---:|---:|---:|
+| Naive Bayes (TF-IDF + MultinomialNB) | 78.6% | 0.701 | 0.884 | 0.574 | 0.696 | 0.026 |
+| BERT (`bert-base-uncased-SST-2`, fine-tuned) | 93.0% | 0.916 | 0.983 | 0.869 | 0.915 | 0.021 |
+| **FinBERT** (`ProsusAI/finbert`, fine-tuned) | **95.2%** | **0.940** | **0.990** | **0.910** | **0.940** | **0.013** |
+| Ensemble (soft vote, F1-weighted) | 94.7% | 0.933 | 0.986 | 0.900 | 0.932 | 0.078 |
+
+What the numbers say, and what they do not:
+
+- **FinBERT beats BERT and Naive Bayes, and the gaps are significant.** Exact McNemar tests give p < 1e-6 for FinBERT vs BERT and p < 1e-85 vs Naive Bayes.
+- **FinBERT vs the Ensemble is not significant** (p = 0.079), so the ensemble is reported alongside the single models but never crowned the best single model.
+- **The ensemble is the worst calibrated of the four** (ECE 0.078, against 0.013 for FinBERT). Temperature scaling applies to the three base models only.
+- **Leakage is small but measured:** 2.9% of test rows are near-duplicates of training rows, and every model's clean-subset F1 stays within about 0.01 of its headline F1.
+- **Both transformers hold up on both sources** (FinBERT macro-F1 0.939 on Financial PhraseBank, 0.942 on Twitter finance news). Naive Bayes drops most on formal PhraseBank sentences (0.640).
+- These are single-run, single-seed numbers on one dataset, not a claim about every financial text.
+
+The full report, including per-source and pairwise results, is in [`training_report.json`](training_report.json) and in the **Model Lab** workspace.
+
+## The workstation
+
+| Workspace | Shortcut | What it is for |
+|---|---|---|
+| **Monitor** | `Ctrl+1` | Watchlist, chart, news feed, model verdicts and a mini signal for the active symbol |
+| **Charts** | `Ctrl+2` | Full-size price chart with studies, period statistics and the headlines on the selected bar |
+| **Model Lab** | `Ctrl+3` | Leaderboard, metric comparison, dataset and splits, calibration, accuracy by source, insights, training |
+| **News Desk** | `Ctrl+4` | Headline feed, per-headline model detail, sentiment of recent headlines, coverage summary |
+| **Scanner** | `Ctrl+5` | Rescan the active watchlist and rank it by consensus score, model agreement and headline count (inference only) |
+| **Signal** | `Ctrl+6` | Sentiment gauge, per-model contribution, confidence, and the headlines driving the call |
+| **Playground** | `Ctrl+7` | Score any text with every model and see word-level contributions |
+
+**Chart:** candles, line or area; SMA 20 / 50; Bollinger bands; volume; a sentiment pane; news markers coloured by model consensus;
+snapped crosshair with tooltip; scroll to zoom, drag to pan, `Shift`+drag to measure, double-click to reset; save as PNG.
+
+**Command line (`Ctrl+K`):** type a ticker to analyse it, or `:workspace charts`, `:theme dark`, `:theme light`.
 
 | Shortcut | Action |
 |---|---|
-| `Ctrl+K` / `Ctrl+L` | Focus the search box |
-| `Ctrl+1` … `Ctrl+6` | Switch tab |
-| `F5` | Refresh latest price (Market tab) or re-run the search |
-| `Ctrl+D` | Toggle light / dark |
+| `Ctrl+1` … `Ctrl+7` | Switch workspace |
+| `Ctrl+K` | Focus the command line |
+| `Ctrl+Shift+P` | Panel picker |
+| `Ctrl+D` | Toggle dark / light |
+| `F5` | Refresh |
 
-## Two layers, kept strictly separate
+Panels can be exported to CSV from **File → Export panel as CSV**.
 
-- **Layer A — Research**: `all-data.csv` → clean → split → train/fine-tune
-  → evaluate on a held-out test set → objective metrics/confusion
-  matrices/best-model. This is the *official* comparison.
-- **Layer B — Live demo**: user search → NewsAPI headlines → same three
-  models run inference (not training) → live agreement/aggregate
-  sentiment, shown beside Alpaca market data.
+## Quick start
 
-Live news is never used to train models or to compute the official
-metrics; the official test set is never used to tune the live demo.
-
-## Setup
+**Requirements:** Python 3.10+ (developed on 3.13). A CUDA GPU is used automatically when available and strongly recommended
+for fine-tuning; CPU works but is slow.
 
 ```bash
+git clone https://github.com/suup1/SentimentBench_V4.git
+cd SentimentBench_V4
+
 python -m venv venv
-source venv/bin/activate  # or venv\Scripts\activate on Windows
+source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env      # then fill in your keys
+
+cp .env.example .env              # Windows: copy .env.example .env
+# open .env and add your keys
 ```
 
-Required accounts/keys (all free-tier compatible):
-- **Alpaca** (market data only — this app never places trades): https://alpaca.markets
-- **NewsAPI**: https://newsapi.org
+| Key | Used for | Where to get it |
+|---|---|---|
+| `ALPACA_API_KEY`, `ALPACA_SECRET_KEY` | Prices and charts (market data only; the app never places trades) | [alpaca.markets](https://alpaca.markets) |
+| `NEWS_API_KEY` | Live headlines | [newsapi.org](https://newsapi.org) |
 
-### Dataset
+Both have free tiers. Without keys the app still runs; the affected panels show a clear banner instead of failing silently.
 
-Place your labelled CSV (e.g. the Financial PhraseBank-style
-`all-data.csv`, columns/label-format auto-detected — no header assumed)
-at `data/all-data.csv`, or point `SENTIMENTBENCH_DATASET_PATH` in `.env`
-at wherever it currently lives (e.g. your original Windows research
-folder). `config.DATASET_PATH` is the single source of truth — the path
-is never hard-coded elsewhere in the codebase.
+### Train the models
 
-## Run
+Trained BERT and FinBERT weights are **not** stored in this repository (they are about 420 MB each), so train them once:
 
 ```bash
 python main.py
 ```
 
-On first launch: go to **Dataset & Training** and click **Run full pipeline**
-(or **Load Dataset** → **Train Models** step by step). BERT/FinBERT fine-tuning uses GPU automatically if
-`torch.cuda.is_available()`, otherwise CPU (this is displayed in the
-GUI and will be noticeably slower — reduce epochs/batch size in
-`config.py` if needed, or accept the pretrained-fallback the app uses
-automatically if fine-tuning fails on your hardware; a fallback is
-always clearly labeled "NOT fine-tuned", never silently reported as
-trained). Training does **not** happen automatically on every launch —
-once saved, models are loaded from disk until you explicitly retrain
-or the dataset changes (detected via a content hash stored in each
-model's metadata).
+Then choose **Tools → Run full pipeline**: it loads the dataset, trains (skipping any model that is already saved and fresh),
+evaluates, and jumps to the results. Training can be cancelled mid-epoch. Saved models are reloaded on later launches
+until the dataset changes (detected through a content hash stored with each model).
 
-Then use the search bar to look up any company/ticker (not restricted
-to a fixed list) and explore the Overview, Buy/Sell Rating, Live News,
-and Market Data tabs.
+To reproduce the benchmark above, point the app at the mixed dataset in `.env` before training:
 
-### Buy / Sell Rating tab
-
-Converts the same three-model live headline predictions shown on Live
-News into a single BUY / SELL / HOLD call: each model's (Positive % -
-Negative %) on the current headlines is averaged equally across Naive
-Bayes, BERT, and FinBERT, then compared against fixed thresholds
-(`config.RATING_BUY_THRESHOLD` / `RATING_SELL_THRESHOLD`). Confidence
-is downgraded whenever the three models disagree headline-by-headline.
-It is a sentiment-derived signal only — never fused with price data,
-and always labeled as not investment advice (see `core/rating.py`).
-
-## Project layout
-
-```
-main.py               entry point
-config.py              configuration only (no logic, no hard-coded secrets)
-logger.py               shared logging setup
-
-core/
-  dataset.py            load/validate/clean/split the labelled CSV
-  preprocessing.py       text cleaning (separate rules for classical vs transformer models)
-  trainer.py             orchestrates train/load/staleness-check for all 3 models
-  evaluator.py            offline metrics on the shared held-out test set
-  comparator.py           best-model selection + live per-headline agreement/aggregation
-  news_api.py              NewsAPI client, all failure modes handled
-  alpaca_data.py            Alpaca MARKET DATA client only (no trading endpoints)
-  stock_search.py            company/ticker resolution, not a fixed list
-  workers.py                  QThread workers (dataset, training w/ cancel, evaluation, live analysis, market) so the GUI never blocks
-
-models/
-  naive_bayes_model.py    TF-IDF + MultinomialNB, joblib persistence
-  _transformer_base.py     shared BERT/FinBERT fine-tune/eval/save/load logic
-  bert_model.py              textattack/bert-base-uncased-SST-2
-  finbert_model.py            ProsusAI/finbert
-  vader_baseline.py            optional reference only, never a training-label source
-
-ui/
-  theme.py           colour palettes (light/dark) + the application stylesheet
-  widgets.py         shared widgets: stat tiles, sentiment bar, score gauge, chips
-  main_window.py    header/search + tabs + all signal wiring
-  overview_view.py, model_comparison_view.py, news_view.py,
-  market_view.py, training_view.py   one file per tab
+```ini
+SENTIMENTBENCH_DATASET_PATH=data/financial_mix.csv
 ```
 
-## Notes on scope
+## Data and licensing
 
-- This build fetches your real `all-data.csv` schema at inspection
-  time (`core/dataset.py:inspect_dataset`) rather than assuming a
-  column layout — check the Dataset & Training tab after **Load
-  Dataset** to confirm it detected your text/label columns correctly
-  before training. If it guesses wrong, adjust the candidate column
-  names at the top of `core/dataset.py`.
-- Fine-tuning both transformers on a full financial dataset is
-  meaningfully heavy compute. Start with a small `EPOCHS`/`BATCH_SIZE`
-  in `config.py` for a first end-to-end smoke test, then scale up.
-- VADER is included as an optional fourth reference and is always
-  labeled "VADER Baseline" wherever it appears — it is not part of the
-  three-model comparison and never generates training labels.
+| File | Rows | Contents |
+|---|---:|---|
+| `data/financial_mix.csv` | 16,587 | Financial PhraseBank (≥ 50% annotator agreement, 4,838 rows) merged with Twitter Financial News Sentiment (11,749 rows). Columns: `text`, `sentiment`, `source` |
+| `data/all-data.csv` | 32,583 | Labelled financial text with columns `sentiment`, `text`, balanced at 10,861 rows per class |
 
-## v3 ML upgrades
+Any CSV with a text column and a sentiment column works; labels such as bullish and bearish are mapped automatically, and the
+detected schema is shown before training.
 
-- **Calibrated probabilities** – temperature scaling fitted per model on the *validation* split (accuracy unchanged, confidence honest). Stored in each model's `metadata.json`; the reliability diagram and ECE (raw vs calibrated) are in Model Comparison.
-- **Soft-vote Ensemble** – weighted average of the three calibrated models (weights ∝ validation macro-F1, `trained_models/ensemble.json`). Reported alongside the single models but never crowned "best single model".
-- **Fairer evaluation** – ROC-AUC, log-loss, Brier, MCC, Cohen's κ, exact McNemar significance tests between models, most-confident-mistake lists, and a train/test near-duplicate leakage audit with a "clean subset" F1. Inference is batched (dynamic padding, fp16 on CUDA).
-- **Better training (applies on retrain)** – Naive Bayes grid-searches n-grams and smoothing on validation; BERT/FinBERT use dynamic padding, warm-up, mixed precision, per-epoch validation, early stopping and restore the best epoch. Hyper-parameters are editable in the Dataset & Training tab.
-- **Rating** – probability-weighted net sentiment with recency half-life and off-topic down-weighting; near-duplicate syndicated headlines are removed; VADER/Ensemble no longer inflate the "3/3 agreement" count.
-- **Playground tab** – score any headline(s) with every model and see word-level contributions (occlusion attributions).
+**The MIT license covers the code in this repository, not the data.** Financial PhraseBank (Malo et al., 2014) is released under
+[CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/): non-commercial use only, with share-alike. If you want to use the
+data commercially, contact its authors. Check the dataset card of Twitter Financial News Sentiment (`zeroshot/twitter-financial-news-sentiment`)
+for its terms.
 
-## v3 presentation upgrades
+## Training and evaluation details
 
-- **Overview tab** – animated hero, one-click example tickers, live model leaderboard, consensus gauge and auto-written insights (`ui/overview_widgets.py`, `ui/overview_view.py`).
-- **Live training dashboard** – loss curve, progress ring, optimizer telemetry, morphing confusion matrix, Naive Bayes grid heat-map, and a full-screen Showcase mode (`ui/training_dashboard.py`).
-- **Model Comparison tab (redesigned)** – a findings-first report: verdict banner, plain-English key findings (`core/findings.py`, each sentence restates a measured number), model scorecards, metric bars, per-class heat-grid, normalised confusion matrices, reliability diagram, pairwise McNemar matrix, most-confident-mistakes table, and the full numeric tables collapsed at the bottom (`ui/comparison_widgets.py`, `ui/model_comparison_view.py`).
-- **Datasets** – any CSV with text + sentiment columns works (labels such as bullish/bearish are mapped); `data/financial_mix.csv` merges Financial PhraseBank (50% agreement) with Twitter Financial News Sentiment.
+| Setting | Value |
+|---|---|
+| Split | 70 / 15 / 15, stratified, seed 42 |
+| Transformers | 3 epochs, batch 16, max 128 tokens, learning rate 2e-5, 6% linear warm-up |
+| Training tricks | Dynamic padding, mixed precision on CUDA, per-epoch validation, early stopping, best epoch restored |
+| Naive Bayes | Grid search over n-grams and smoothing on the validation split |
+| Calibration | Temperature scaling per model, fitted on validation only |
+| Ensemble | Weighted average of the three calibrated models, weights proportional to validation macro-F1 |
+
+All hyper-parameters live in [`config.py`](config.py) and can be edited from the Dataset & Training panel.
+
+## Buy / Sell / Hold signal
+
+The Signal workspace turns live headline predictions into one call. Each model's net sentiment (mean of P(positive) − P(negative))
+is averaged across Naive Bayes, BERT and FinBERT, with newer headlines weighted higher (72-hour half-life), off-topic headlines
+down-weighted, and near-duplicate syndicated headlines removed. Net sentiment above +15 reads as **Buy**, below −15 as **Sell**,
+otherwise **Hold**, with confidence reduced when the models disagree. Thresholds are in `config.py`.
+
+> **Not investment advice.** This is a descriptive sentiment signal built for research and education. It is never combined with price
+> data, it has not been shown to predict returns, and it should not be used to make trading decisions.
+
+## Project structure
+
+```
+main.py                 entry point (splash, theme, workstation window)
+config.py               all configuration, no logic, no secrets
+logger.py               shared logging
+
+core/                   framework-free logic
+  dataset.py            load, validate, clean, split, content-hash the CSV
+  preprocessing.py      text cleaning (separate rules for classical and transformer models)
+  trainer.py            train / load / staleness check for every model
+  evaluator.py          metrics, McNemar tests, leakage audit on the shared test set
+  calibrate.py          temperature scaling
+  comparator.py         best-model selection and live per-headline agreement
+  rating.py             Buy / Sell / Hold from live headlines
+  news_api.py           NewsAPI client with every failure mode handled
+  alpaca_data.py        Alpaca market-data client (no trading endpoints)
+  stock_search.py       company and ticker resolution
+  workers.py            QThread workers so the UI never blocks
+
+models/                 Naive Bayes, BERT, FinBERT, Ensemble, optional VADER reference
+ui/                     theme, shared widgets and the dockable workstation (ui/v4)
+data/                   example datasets
+scripts/                make_results_figure.py renders docs/benchmark.png from the report
+docs/                   figures used in this README
+```
+
+## Regenerating the results figure
+
+```bash
+python scripts/make_results_figure.py
+```
+
+Every number in `docs/benchmark.png` is read from `training_report.json`.
+
+## Limitations
+
+- Sentiment is not price direction. Models trained on sentence-level labels say how a headline reads, not what a market will do.
+- Results are from a single training run and one dataset mix; a different split or seed will move the numbers.
+- NewsAPI free-tier results are limited in volume and recency, which limits how much a live signal can say.
+- The default BERT checkpoint was pretrained on movie reviews (SST-2) and fine-tuned here on financial text.
+
+## License
+
+Code released under the [MIT License](LICENSE). Datasets keep their own licenses, see [Data and licensing](#data-and-licensing).
+
+## Acknowledgements
+
+[ProsusAI/finbert](https://huggingface.co/ProsusAI/finbert) · [textattack/bert-base-uncased-SST-2](https://huggingface.co/textattack/bert-base-uncased-SST-2) ·
+[Hugging Face Transformers](https://github.com/huggingface/transformers) · [PySide6](https://doc.qt.io/qtforpython-6/) ·
+[scikit-learn](https://scikit-learn.org) · [Alpaca](https://alpaca.markets) · [NewsAPI](https://newsapi.org) ·
+Financial PhraseBank by Malo et al. · Twitter Financial News Sentiment by zeroshot
