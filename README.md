@@ -113,8 +113,8 @@ Panels can be exported to CSV from **File → Export panel as CSV**.
 for fine-tuning; CPU works but is slow.
 
 ```bash
-git clone https://github.com/suup1/SentimentBench_V4.git
-cd SentimentBench_V4
+git clone https://github.com/suup1/SentimentBench.git
+cd SentimentBench
 
 python -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
