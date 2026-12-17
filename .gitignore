@@ -1,0 +1,13 @@
+﻿.env
+venv/
+.venv/
+__pycache__/
+*.pyc
+logs/*.log
+trained_models/*/model.safetensors
+
+cache/
+logs/
+.vscode/
+*.safetensors
+*.bin

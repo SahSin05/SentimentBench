@@ -1,0 +1,13 @@
+PySide6>=6.6.0
+pandas>=2.0.0
+numpy>=1.24.0
+scikit-learn>=1.3.0
+joblib>=1.3.0
+torch>=2.1.0
+transformers>=4.35.0
+vaderSentiment>=3.3.2
+matplotlib>=3.7.0
+mplfinance>=0.12.10b0
+alpaca-py>=0.13.0
+requests>=2.31.0
+python-dotenv>=1.0.0

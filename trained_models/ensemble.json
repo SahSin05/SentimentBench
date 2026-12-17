@@ -1,0 +1,9 @@
+{
+  "weights": {
+    "Naive Bayes": 0.29780162416165884,
+    "BERT": 0.34906262935700866,
+    "FinBERT": 0.35313574648133256
+  },
+  "dataset_hash": "ce1debd1ae90f464",
+  "method": "validation macro-F1, normalised"
+}

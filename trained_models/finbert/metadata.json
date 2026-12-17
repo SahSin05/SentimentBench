@@ -1,0 +1,46 @@
+{
+  "model_name": "finbert",
+  "hf_model_id": "ProsusAI/finbert",
+  "fine_tuned": true,
+  "dataset_hash": "ce1debd1ae90f464",
+  "training_timestamp": "2026-12-15T05:29:42",
+  "random_seed": 42,
+  "epochs": 3,
+  "epochs_run": 3,
+  "best_epoch": 3,
+  "val_macro_f1": 0.7873,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.1818,
+      "val_acc": 0.7727,
+      "val_macro_f1": 0.7714
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.1338,
+      "val_acc": 0.7805,
+      "val_macro_f1": 0.7804
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.0623,
+      "val_acc": 0.7877,
+      "val_macro_f1": 0.7873
+    }
+  ],
+  "batch_size": 16,
+  "learning_rate": 2.5e-05,
+  "warmup_ratio": 0.06,
+  "patience": 1,
+  "mixed_precision": true,
+  "max_token_length": 128,
+  "training_samples": 22687,
+  "training_seconds": 5210.51,
+  "device": "CUDA/GPU",
+  "temperature": 3.7348,
+  "calibrated_on": "ce1debd1ae90f464",
+  "val_macro_f1_calib": 0.7873,
+  "val_ece_before": 0.1924,
+  "val_ece_after": 0.087
+}

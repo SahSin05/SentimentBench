@@ -1,0 +1,46 @@
+{
+  "model_name": "bert",
+  "hf_model_id": "textattack/bert-base-uncased-SST-2",
+  "fine_tuned": true,
+  "dataset_hash": "ce1debd1ae90f464",
+  "training_timestamp": "2026-12-15T04:02:47",
+  "random_seed": 42,
+  "epochs": 3,
+  "epochs_run": 3,
+  "best_epoch": 3,
+  "val_macro_f1": 0.7784,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.1573,
+      "val_acc": 0.7731,
+      "val_macro_f1": 0.775
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.1893,
+      "val_acc": 0.7766,
+      "val_macro_f1": 0.7765
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.083,
+      "val_acc": 0.7787,
+      "val_macro_f1": 0.7784
+    }
+  ],
+  "batch_size": 16,
+  "learning_rate": 2.5e-05,
+  "warmup_ratio": 0.06,
+  "patience": 1,
+  "mixed_precision": true,
+  "max_token_length": 128,
+  "training_samples": 22687,
+  "training_seconds": 7105.1,
+  "device": "CUDA/GPU",
+  "temperature": 3.744,
+  "calibrated_on": "ce1debd1ae90f464",
+  "val_macro_f1_calib": 0.7782,
+  "val_ece_before": 0.1934,
+  "val_ece_after": 0.0755
+}

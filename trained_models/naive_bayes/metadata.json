@@ -1,0 +1,119 @@
+{
+  "model_name": "naive_bayes",
+  "model_version": "2.0",
+  "dataset_hash": "ce1debd1ae90f464",
+  "training_timestamp": "2026-12-15T02:04:19",
+  "random_seed": 42,
+  "training_samples": 22687,
+  "training_seconds": 7.12,
+  "fine_tuned": true,
+  "ngram_range": [
+    1,
+    2
+  ],
+  "alpha": 0.3,
+  "val_macro_f1": 0.6639328016019254,
+  "tuning": [
+    {
+      "ngram": [
+        1,
+        1
+      ],
+      "alpha": 0.05,
+      "val_f1_macro": 0.6281
+    },
+    {
+      "ngram": [
+        1,
+        1
+      ],
+      "alpha": 0.1,
+      "val_f1_macro": 0.6367
+    },
+    {
+      "ngram": [
+        1,
+        1
+      ],
+      "alpha": 0.3,
+      "val_f1_macro": 0.646
+    },
+    {
+      "ngram": [
+        1,
+        1
+      ],
+      "alpha": 1.0,
+      "val_f1_macro": 0.6496
+    },
+    {
+      "ngram": [
+        1,
+        2
+      ],
+      "alpha": 0.05,
+      "val_f1_macro": 0.6545
+    },
+    {
+      "ngram": [
+        1,
+        2
+      ],
+      "alpha": 0.1,
+      "val_f1_macro": 0.6604
+    },
+    {
+      "ngram": [
+        1,
+        2
+      ],
+      "alpha": 0.3,
+      "val_f1_macro": 0.6639
+    },
+    {
+      "ngram": [
+        1,
+        2
+      ],
+      "alpha": 1.0,
+      "val_f1_macro": 0.6611
+    },
+    {
+      "ngram": [
+        1,
+        3
+      ],
+      "alpha": 0.05,
+      "val_f1_macro": 0.6511
+    },
+    {
+      "ngram": [
+        1,
+        3
+      ],
+      "alpha": 0.1,
+      "val_f1_macro": 0.6526
+    },
+    {
+      "ngram": [
+        1,
+        3
+      ],
+      "alpha": 0.3,
+      "val_f1_macro": 0.656
+    },
+    {
+      "ngram": [
+        1,
+        3
+      ],
+      "alpha": 1.0,
+      "val_f1_macro": 0.6572
+    }
+  ],
+  "temperature": 0.9583,
+  "calibrated_on": "ce1debd1ae90f464",
+  "val_macro_f1_calib": 0.6639,
+  "val_ece_before": 0.0172,
+  "val_ece_after": 0.0118
+}
