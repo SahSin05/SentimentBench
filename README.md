@@ -229,6 +229,10 @@ Every number in `docs/benchmark.png` is read from `training_report.json`.
 - NewsAPI free-tier results are limited in volume and recency, which limits how much a live signal can say.
 - The default BERT checkpoint was pretrained on movie reviews (SST-2) and fine-tuned here on financial text.
 
+## Authors
+
+Built by [@suup1](https://github.com/suup1) and [@SahSin05](https://github.com/SahSin05).
+
 ## License
 
 Code released under the [MIT License](LICENSE). Datasets keep their own licenses, see [Data and licensing](#data-and-licensing).
